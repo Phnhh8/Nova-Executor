@@ -1,26 +1,21 @@
 
-- name: Create AndroidManifest
+- name: Fix AndroidManifest
+  shell: bash
   run: |
-    mkdir -p app/src/main
-    cat > app/src/main/AndroidManifest.xml <<'EOF'
-    <?xml version="1.0" encoding="utf-8"?>
-    <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-        <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-        <uses-permission android:name="android.permission.INTERNET" />
-        <application
-            android:allowBackup="true"
-            android:label="NOVA Executor"
-            android:icon="@drawable/ic_launcher"
-            android:roundIcon="@drawable/ic_launcher"
-            android:supportsRtl="true">
-            <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter>
-                    <action android:name="android.intent.action.MAIN" />
-                    <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-            </activity>
-        </application>
-    </manifest>
-    EOF
+    python3 - <<'PY'
+    from pathlib import Path
+    import xml.etree.ElementTree as ET
 
-    python -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('XML VALID')"
+    p = Path("app/src/main/AndroidManifest.xml")
+    content = p.read_text(encoding="utf-8-sig").lstrip()
+
+    if content.startswith('<?xml'):
+        pass
+    else:
+        raise SystemExit("ERROR: AndroidManifest.xml does not start with XML declaration")
+
+    p.write_text(content, encoding="utf-8")
+    ET.parse(p)
+    print("MANIFEST XML VALID")
+    print("First line:", p.read_text().splitlines()[0])
+    PY
