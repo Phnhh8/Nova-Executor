@@ -13,6 +13,7 @@ android {
         applicationId = "com.nova.executor"
         minSdk = 23
         targetSdk = 35
+
         versionCode = 1
         versionName = "1.0"
     }
@@ -24,6 +25,10 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = false
+        }
+
+        debug {
             isMinifyEnabled = false
         }
     }
@@ -38,11 +43,21 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.02.00"))
+    // Jetpack Compose
+    implementation(
+        platform("androidx.compose:compose-bom:2025.02.00")
+    )
+
     implementation("androidx.activity:activity-compose:1.10.1")
+
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
+
     implementation("androidx.compose.material3:material3")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Lua Runtime
+    implementation("org.luaj:luaj-jse:3.0.1")
 }
