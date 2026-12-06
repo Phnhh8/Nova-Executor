@@ -1,16 +1,45 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Quyền hiển thị hộp code nổi trên ứng dụng khác -->
+    <uses-permission
+        android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Quyền truy cập Internet nếu cần cho các chức năng trực tuyến -->
+    <uses-permission
+        android:name="android.permission.INTERNET" />
+
+    <!-- Cho phép kiểm tra Roblox đã được cài đặt -->
+    <queries>
+        <package android:name="com.roblox.client" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:label="NOVA Executor"
+        android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:supportsRtl="true">
+        android:usesCleartextTraffic="false">
+
+        <!-- Màn hình chính NOVA -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
+
+        <!-- Dịch vụ hiển thị hộp code nổi -->
+        <service
+            android:name=".FloatingCodeService"
+            android:exported="false" />
+
     </application>
+
 </manifest>
