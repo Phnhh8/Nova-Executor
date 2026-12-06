@@ -1,7 +1,10 @@
 
 package com.nova.executor
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -30,7 +33,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            NovaApp()
+            NovaApp(
+                onAttach = { attachRoblox() }
+            )
+        }
+    }
+
+    private fun attachRoblox() {
+        if (!Settings.canDrawOverlays(this)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            return
+        }
+
+        try {
+            startService(
+                Intent(this, FloatingCodeService::class.java)
+            )
+
+            val robloxIntent =
+                packageManager.getLaunchIntentForPackage("com.roblox.client")
+
+            if (robloxIntent != null) {
+                startActivity(robloxIntent)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 }
@@ -40,15 +71,13 @@ private val panel = Color(0xFF151925)
 private val background = Color(0xFF090B12)
 
 @Composable
-fun NovaApp() {
+fun NovaApp(onAttach: () -> Unit) {
     var script by remember {
         mutableStateOf(
             """
             print("Hello NOVA!")
-
             local a = 10
             local b = 20
-
             print("Result:", a + b)
             """.trimIndent()
         )
@@ -80,22 +109,34 @@ fun NovaApp() {
                 .padding(16.dp)
         ) {
             Text(
-                text = "NOVA",
+                "NOVA",
                 color = Color.White,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold
             )
 
             Text(
-                text = "LUA RUNTIME",
+                "LUA RUNTIME",
                 color = purple,
                 fontSize = 11.sp
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
+
+            Button(
+                onClick = onAttach,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = purple
+                )
+            ) {
+                Text("ATTACH TO ROBLOX")
+            }
+
+            Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "SCRIPT EDITOR",
+                "SCRIPT EDITOR",
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -172,14 +213,10 @@ fun NovaApp() {
                                     synchronized(output) {
                                         output.add("Execution completed.")
                                     }
-
                                 } catch (e: Exception) {
                                     synchronized(output) {
                                         output.add(
-                                            "ERROR: ${
-                                                e.message
-                                                    ?: e.javaClass.simpleName
-                                            }"
+                                            "ERROR: ${e.message ?: e.javaClass.simpleName}"
                                         )
                                     }
                                 } finally {
@@ -191,7 +228,6 @@ fun NovaApp() {
                                         console = result.ifBlank {
                                             "Execution completed. No output."
                                         }
-
                                         running = false
                                     }
                                 }
@@ -204,25 +240,21 @@ fun NovaApp() {
                         containerColor = purple
                     )
                 ) {
-                    Text(
-                        if (running) "RUNNING..." else "RUN"
-                    )
+                    Text(if (running) "RUNNING..." else "RUN")
                 }
 
                 OutlinedButton(
-                    onClick = {
-                        script = ""
-                    },
+                    onClick = { script = "" },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("CLEAR")
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "CONSOLE",
+                "CONSOLE",
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -232,7 +264,7 @@ fun NovaApp() {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(130.dp)
                     .background(
                         Color(0xFF05070C),
                         RoundedCornerShape(12.dp)
@@ -241,7 +273,7 @@ fun NovaApp() {
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = console,
+                    console,
                     color = Color(0xFFB8C7FF),
                     fontSize = 12.sp
                 )
