@@ -2,6 +2,8 @@
 package com.nova.executor
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -43,10 +45,10 @@ fun NovaApp() {
         mutableStateOf(
             """
             print("Hello NOVA!")
-            
+
             local a = 10
             local b = 20
-            
+
             print("Result:", a + b)
             """.trimIndent()
         )
@@ -58,6 +60,10 @@ fun NovaApp() {
 
     var running by remember {
         mutableStateOf(false)
+    }
+
+    val mainHandler = remember {
+        Handler(Looper.getMainLooper())
     }
 
     MaterialTheme(
@@ -74,14 +80,14 @@ fun NovaApp() {
                 .padding(16.dp)
         ) {
             Text(
-                "NOVA",
+                text = "NOVA",
                 color = Color.White,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold
             )
 
             Text(
-                "LUA RUNTIME",
+                text = "LUA RUNTIME",
                 color = purple,
                 fontSize = 11.sp
             )
@@ -89,7 +95,7 @@ fun NovaApp() {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                "SCRIPT EDITOR",
+                text = "SCRIPT EDITOR",
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -129,6 +135,8 @@ fun NovaApp() {
                             running = true
                             console = "Running Lua script..."
 
+                            val scriptToRun = script
+
                             Thread {
                                 val output = mutableListOf<String>()
 
@@ -157,7 +165,7 @@ fun NovaApp() {
                                     )
 
                                     globals.load(
-                                        script,
+                                        scriptToRun,
                                         "NOVA Script"
                                     ).call()
 
@@ -168,7 +176,10 @@ fun NovaApp() {
                                 } catch (e: Exception) {
                                     synchronized(output) {
                                         output.add(
-                                            "ERROR: ${e.message ?: e.javaClass.simpleName}"
+                                            "ERROR: ${
+                                                e.message
+                                                    ?: e.javaClass.simpleName
+                                            }"
                                         )
                                     }
                                 } finally {
@@ -176,10 +187,11 @@ fun NovaApp() {
                                         output.joinToString("\n")
                                     }
 
-                                    runOnUiThread {
+                                    mainHandler.post {
                                         console = result.ifBlank {
                                             "Execution completed. No output."
                                         }
+
                                         running = false
                                     }
                                 }
@@ -192,7 +204,9 @@ fun NovaApp() {
                         containerColor = purple
                     )
                 ) {
-                    Text(if (running) "RUNNING..." else "RUN")
+                    Text(
+                        if (running) "RUNNING..." else "RUN"
+                    )
                 }
 
                 OutlinedButton(
@@ -208,7 +222,7 @@ fun NovaApp() {
             Spacer(Modifier.height(18.dp))
 
             Text(
-                "CONSOLE",
+                text = "CONSOLE",
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -227,7 +241,7 @@ fun NovaApp() {
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    console,
+                    text = console,
                     color = Color(0xFFB8C7FF),
                     fontSize = 12.sp
                 )
