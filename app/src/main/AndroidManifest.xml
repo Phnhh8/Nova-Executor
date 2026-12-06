@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -9,8 +10,7 @@
         android:label="NOVA Executor"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.NOVA">
+        android:supportsRtl="true">
 
         <activity
             android:name=".MainActivity"
@@ -24,4 +24,5 @@
         </activity>
 
     </application>
+
 </manifest>
