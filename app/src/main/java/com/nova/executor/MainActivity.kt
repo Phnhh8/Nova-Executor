@@ -1,23 +1,26 @@
 
 package com.nova.executor
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import org.luaj.vm2.Globals
+import org.luaj.vm2.LuaValue
+import org.luaj.vm2.Varargs
+import org.luaj.vm2.lib.VarArgFunction
+import org.luaj.vm2.lib.jse.JsePlatform
 
 class MainActivity : ComponentActivity() {
 
@@ -25,148 +28,209 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            var status by remember {
-                mutableStateOf("Ready")
-            }
+            NovaApp()
+        }
+    }
+}
 
-            val purple = Color(0xFF875BFF)
+private val purple = Color(0xFF875BFF)
+private val panel = Color(0xFF151925)
+private val background = Color(0xFF090B12)
 
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = purple,
-                    background = Color(0xFF090B12),
-                    surface = Color(0xFF151925)
+@Composable
+fun NovaApp() {
+    var script by remember {
+        mutableStateOf(
+            """
+            print("Hello NOVA!")
+            
+            local a = 10
+            local b = 20
+            
+            print("Result:", a + b)
+            """.trimIndent()
+        )
+    }
+
+    var console by remember {
+        mutableStateOf("NOVA Lua Runtime ready.")
+    }
+
+    var running by remember {
+        mutableStateOf(false)
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = purple,
+            background = background,
+            surface = panel
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(background)
+                .padding(16.dp)
+        ) {
+            Text(
+                "NOVA",
+                color = Color.White,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Text(
+                "LUA RUNTIME",
+                color = purple,
+                fontSize = 11.sp
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                "SCRIPT EDITOR",
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = script,
+                onValueChange = { script = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color(0xFFB8C7FF),
+                    fontSize = 13.sp
+                ),
+                placeholder = {
+                    Text("Enter Lua code...")
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = purple,
+                    unfocusedBorderColor = Color.DarkGray,
+                    focusedContainerColor = panel,
+                    unfocusedContainerColor = panel,
+                    cursorColor = purple
                 )
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xFF090B12))
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(Modifier.height(35.dp))
+                Button(
+                    onClick = {
+                        if (!running) {
+                            running = true
+                            console = "Running Lua script..."
 
-                    Text(
-                        "NOVA",
-                        color = Color.White,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                            Thread {
+                                val output = mutableListOf<String>()
 
-                    Text(
-                        "EXECUTOR",
-                        color = purple,
-                        fontSize = 12.sp,
-                        letterSpacing = 4.sp
-                    )
+                                try {
+                                    val globals: Globals =
+                                        JsePlatform.standardGlobals()
 
-                    Spacer(Modifier.height(45.dp))
+                                    globals.set(
+                                        "print",
+                                        object : VarArgFunction() {
+                                            override fun invoke(
+                                                args: Varargs
+                                            ): Varargs {
+                                                val line = (1..args.narg())
+                                                    .joinToString("\t") {
+                                                        args.arg(it).tojstring()
+                                                    }
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF151925)
-                        ),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp)
-                        ) {
-                            Text(
-                                "Connection",
-                                color = Color.White,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                                                synchronized(output) {
+                                                    output.add(line)
+                                                }
 
-                            Spacer(Modifier.height(12.dp))
-
-                            Text(
-                                status,
-                                color = Color(0xFFB6A4FF),
-                                fontSize = 14.sp
-                            )
-
-                            Spacer(Modifier.height(20.dp))
-
-                            Button(
-                                onClick = {
-                                    if (!Settings.canDrawOverlays(this@MainActivity)) {
-                                        status = "Please allow NOVA to display over other apps."
-
-                                        val intent = Intent(
-                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                            Uri.parse("package:$packageName")
-                                        )
-                                        startActivity(intent)
-                                    } else {
-                                        val robloxIntent =
-                                            packageManager.getLaunchIntentForPackage(
-                                                "com.roblox.client"
-                                            )
-
-                                        if (robloxIntent == null) {
-                                            status = "Roblox is not installed."
-                                        } else {
-                                            try {
-                                                startService(
-                                                    Intent(
-                                                        this@MainActivity,
-                                                        FloatingCodeService::class.java
-                                                    )
-                                                )
-
-                                                status = "Overlay opened. Roblox is launching."
-
-                                                startActivity(robloxIntent)
-                                            } catch (e: Exception) {
-                                                status = "Could not open overlay: ${e.message}"
+                                                return LuaValue.NONE
                                             }
                                         }
+                                    )
+
+                                    globals.load(
+                                        script,
+                                        "NOVA Script"
+                                    ).call()
+
+                                    synchronized(output) {
+                                        output.add("Execution completed.")
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = purple
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text(
-                                    "ATTACH",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
 
-                            Spacer(Modifier.height(12.dp))
+                                } catch (e: Exception) {
+                                    synchronized(output) {
+                                        output.add(
+                                            "ERROR: ${e.message ?: e.javaClass.simpleName}"
+                                        )
+                                    }
+                                } finally {
+                                    val result = synchronized(output) {
+                                        output.joinToString("\n")
+                                    }
 
-                            Text(
-                                "First use: allow Display over other apps in Android settings, then tap ATTACH again.",
-                                color = Color.Gray,
-                                fontSize = 11.sp
-                            )
+                                    runOnUiThread {
+                                        console = result.ifBlank {
+                                            "Execution completed. No output."
+                                        }
+                                        running = false
+                                    }
+                                }
+                            }.start()
                         }
-                    }
-
-                    Spacer(Modifier.height(22.dp))
-
-                    Text(
-                        "NOVA CODE EDITOR",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = !running,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = purple
                     )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        "The floating editor lets you type and copy Lua code. It does not inject or execute code inside Roblox.",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
+                ) {
+                    Text(if (running) "RUNNING..." else "RUN")
                 }
+
+                OutlinedButton(
+                    onClick = {
+                        script = ""
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("CLEAR")
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            Text(
+                "CONSOLE",
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .background(
+                        Color(0xFF05070C),
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(12.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    console,
+                    color = Color(0xFFB8C7FF),
+                    fontSize = 12.sp
+                )
             }
         }
     }
