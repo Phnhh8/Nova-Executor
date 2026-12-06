@@ -4,18 +4,16 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <queries>
-        <package android:name="com.roblox.client" />
-    </queries>
-
     <application
         android:allowBackup="true"
-        android:label="NOVA"
+        android:label="NOVA Executor"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.NOVA">
 
         <activity
-            android:name="com.nova.executor.MainActivity"
+            android:name=".MainActivity"
             android:exported="true">
 
             <intent-filter>
@@ -25,10 +23,5 @@
 
         </activity>
 
-        <service
-            android:name="com.nova.executor.FloatingCodeService"
-            android:exported="false" />
-
     </application>
-
 </manifest>
