@@ -1,3 +1,4 @@
+
 package com.nova.executor
 
 import android.os.Bundle
@@ -6,168 +7,442 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Bg = Color(0xFF090B10)
-private val Panel = Color(0xFF121722)
-private val Accent = Color(0xFF8B5CF6)
-private val Muted = Color(0xFF8992A5)
+private val NovaBackground = Color(0xFF090B12)
+private val NovaPanel = Color(0xFF151925)
+private val NovaPurple = Color(0xFF875BFF)
+private val NovaText = Color(0xFFF2F2F7)
+private val NovaMuted = Color(0xFF9298AA)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NovaApp() }
+
+        setContent {
+            NovaApp()
+        }
     }
 }
 
 @Composable
 fun NovaApp() {
-    var selected by remember { mutableStateOf("Editor") }
-    var code by remember {
-        mutableStateOf("-- Welcome to NOVA\n-- Write and organize your Lua snippets here.\n\nprint(\"Hello, NOVA!\")")
+    var selectedTab by remember { mutableStateOf("Editor") }
+    var script by remember {
+        mutableStateOf("-- NOVA Executor\nprint(\"Hello NOVA!\")")
     }
-    var console by remember { mutableStateOf("NOVA is ready. This editor does not inject into or execute code inside Roblox.") }
-    var scripts by remember { mutableStateOf(listOf("Welcome.lua", "Example.lua")) }
+    var logs by remember {
+        mutableStateOf(listOf("NOVA đã khởi động.", "Chưa kết nối Roblox."))
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
-            background = Bg,
-            surface = Panel,
-            primary = Accent,
-            onBackground = Color.White,
-            onSurface = Color.White
+            primary = NovaPurple,
+            background = NovaBackground,
+            surface = NovaPanel,
+            onPrimary = Color.White,
+            onBackground = NovaText,
+            onSurface = NovaText
         )
     ) {
-        Column(
-            Modifier.fillMaxSize().background(Bg).padding(16.dp)
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = NovaBackground
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("NOVA", color = Color.White, fontSize = 25.sp)
-                    Text("SCRIPT WORKSPACE", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
-                }
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Muted)
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Editor", "Scripts").forEach { tab ->
-                    FilterChip(
-                        selected = selected == tab,
-                        onClick = { selected = tab },
-                        label = { Text(tab) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
+                NovaHeader()
 
-            if (selected == "Editor") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("EDITOR", color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp,
-                        modifier = Modifier.weight(1f))
-                    IconButton(onClick = {
-                        console = "Editor cleared."
-                        code = ""
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Clear", tint = Muted)
-                    }
-                    IconButton(onClick = {
-                        console = "Copy is available from the editor's text-selection menu."
-                    }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = Muted)
-                    }
-                }
-                Box(
-                    Modifier.weight(1f).fillMaxWidth()
-                        .background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)
-                ) {
-                    BasicTextField(
-                        value = code,
-                        onValueChange = { code = it },
-                        modifier = Modifier.fillMaxSize(),
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color(0xFFE4E7F0),
-                            fontSize = 13.sp,
-                            fontFamily = FontFamily.Monospace,
-                            lineHeight = 20.sp
-                        ),
-                        decorationBox = { inner ->
-                            if (code.isEmpty()) Text("Write Lua snippets…", color = Muted)
-                            inner()
+                Spacer(modifier = Modifier.height(20.dp))
+
+                NovaNavigation(
+                    selectedTab = selectedTab,
+                    onSelect = { selectedTab = it }
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                when (selectedTab) {
+                    "Editor" -> EditorScreen(
+                        script = script,
+                        onScriptChange = { script = it },
+                        onRun = {
+                            logs = logs + "Đã nhận yêu cầu chạy script."
+                            logs = logs + "Chế độ hiện tại: trình soạn thảo, chưa có Roblox runtime."
+                            selectedTab = "Console"
+                        },
+                        onClear = {
+                            script = ""
                         }
                     )
-                }
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        console = "Preview only: ${code.lineSequence().count()} lines in editor. No Roblox injection or game execution is performed."
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("RUN PREVIEW")
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("CONSOLE", color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    console,
-                    color = Color(0xFFB8C0D4),
-                    fontSize = 12.sp,
-                    modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp)
-                )
-            } else {
-                Text("SCRIPT HUB", color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(10.dp))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(scripts) { item ->
-                        Row(
-                            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    code = "-- $item\nprint(\"Loaded into editor\")"
-                                    selected = "Editor"
-                                    console = "$item opened in editor."
-                                }.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Description, contentDescription = null, tint = Accent)
-                            Spacer(Modifier.width(12.dp))
-                            Text(item, color = Color.White)
+
+                    "Hub" -> HubScreen(
+                        onLoadScript = {
+                            script = it
+                            selectedTab = "Editor"
                         }
-                    }
+                    )
+
+                    "Console" -> ConsoleScreen(
+                        logs = logs,
+                        onClear = { logs = emptyList() }
+                    )
                 }
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {
-                        val name = "Snippet-${scripts.size + 1}.lua"
-                        scripts = scripts + name
-                        console = "$name added to the local demo list."
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("ADD DEMO SCRIPT") }
             }
-            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+fun NovaHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
             Text(
-                "NOVA Executor • UI prototype",
-                color = Color(0xFF626B7D),
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                text = "NOVA",
+                color = NovaText,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold
             )
+
+            Text(
+                text = "EXECUTOR",
+                color = NovaPurple,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 3.sp
+            )
+        }
+
+        Surface(
+            color = Color(0xFF211A38),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Text(
+                text = "NO KEY",
+                color = NovaPurple,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(
+                    horizontal = 14.dp,
+                    vertical = 8.dp
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun NovaNavigation(
+    selectedTab: String,
+    onSelect: (String) -> Unit
+) {
+    val tabs = listOf("Editor", "Hub", "Console")
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                NovaPanel,
+                RoundedCornerShape(14.dp)
+            )
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        tabs.forEach { tab ->
+            val selected = selectedTab == tab
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(
+                        if (selected) NovaPurple else Color.Transparent,
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable { onSelect(tab) }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tab,
+                    color = if (selected) Color.White else NovaMuted,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EditorScreen(
+    script: String,
+    onScriptChange: (String) -> Unit,
+    onRun: () -> Unit,
+    onClear: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Script Editor",
+                color = NovaText,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "LUA",
+                color = NovaPurple,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = script,
+            onValueChange = onScriptChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            placeholder = {
+                Text(
+                    "Write your Lua script here...",
+                    color = NovaMuted
+                )
+            },
+            textStyle = LocalTextStyle.current.copy(
+                color = Color(0xFFB8C7FF),
+                fontSize = 14.sp
+            ),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = NovaPurple,
+                unfocusedBorderColor = Color(0xFF303648),
+                cursorColor = NovaPurple,
+                focusedContainerColor = NovaPanel,
+                unfocusedContainerColor = NovaPanel
+            )
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onClear,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Clear")
+            }
+
+            Button(
+                onClick = onRun,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NovaPurple
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    "Run",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "NOVA hiện là giao diện soạn thảo. Nút Run chưa thực thi script trong Roblox.",
+            color = NovaMuted,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+fun HubScreen(
+    onLoadScript: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = "Script Hub",
+            color = NovaText,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        HubItem(
+            title = "Hello World",
+            description = "Lua example script",
+            onClick = {
+                onLoadScript(
+                    "print(\"Hello World!\")"
+                )
+            }
+        )
+
+        HubItem(
+            title = "Basic Variables",
+            description = "Lua variables example",
+            onClick = {
+                onLoadScript(
+                    "local name = \"NOVA\"\nlocal version = 1\nprint(name, version)"
+                )
+            }
+        )
+
+        HubItem(
+            title = "Simple Function",
+            description = "Lua function example",
+            onClick = {
+                onLoadScript(
+                    "local function greet(name)\n    print(\"Hello \" .. name)\nend\n\ngreet(\"NOVA\")"
+                )
+            }
+        )
+    }
+}
+
+@Composable
+fun HubItem(
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(
+            containerColor = NovaPanel
+        ),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = title,
+                    color = NovaText,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = description,
+                    color = NovaMuted,
+                    fontSize = 12.sp
+                )
+            }
+
+            Text(
+                text = "LOAD",
+                color = NovaPurple,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun ConsoleScreen(
+    logs: List<String>,
+    onClear: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Console",
+                color = NovaText,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "CLEAR",
+                color = NovaPurple,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { onClear() }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Color(0xFF05070C),
+                    RoundedCornerShape(14.dp)
+                )
+                .padding(14.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            if (logs.isEmpty()) {
+                Text(
+                    text = "Console is empty.",
+                    color = NovaMuted,
+                    fontSize = 13.sp
+                )
+            }
+
+            logs.forEach { message ->
+                Text(
+                    text = "> $message",
+                    color = Color(0xFFB8C7FF),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
         }
     }
 }
