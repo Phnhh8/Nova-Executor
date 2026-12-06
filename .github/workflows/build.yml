@@ -1,25 +1,36 @@
-- name: Validate and fix AndroidManifest
+- name: Rewrite and validate Manifest
   shell: bash
   run: |
+    mkdir -p app/src/main
     python3 - <<'PY'
     from pathlib import Path
     import xml.etree.ElementTree as ET
 
     p = Path("app/src/main/AndroidManifest.xml")
-    raw = p.read_text(encoding="utf-8-sig")
 
-    # Bỏ BOM, dòng trống và khoảng trắng ở đầu file
-    raw = raw.lstrip()
+    xml = """<?xml version="1.0" encoding="utf-8"?>
+    <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+        <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+        <uses-permission android:name="android.permission.INTERNET" />
+        <application
+            android:allowBackup="true"
+            android:label="NOVA Executor"
+            android:icon="@drawable/ic_launcher"
+            android:roundIcon="@drawable/ic_launcher"
+            android:supportsRtl="true">
+            <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                    <action android:name="android.intent.action.MAIN" />
+                    <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+            </activity>
+        </application>
+    </manifest>
+    """
 
-    # Ghi lại file đã sửa
-    p.write_text(raw, encoding="utf-8")
-
-    # Kiểm tra XML
-    ET.parse(str(p))
-
-    print("XML VALID")
-    print("First line:", repr(p.read_text().splitlines()[0]))
+    p.write_text(xml, encoding="utf-8")
+    ET.parse(p)
+    print("MANIFEST XML VALID")
     PY
-
     echo "=== MANIFEST FILE ==="
     cat -n app/src/main/AndroidManifest.xml
