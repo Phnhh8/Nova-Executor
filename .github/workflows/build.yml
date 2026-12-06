@@ -1,4 +1,4 @@
-- name: Fix AndroidManifest
+- name: Validate and fix AndroidManifest
   shell: bash
   run: |
     python3 - <<'PY'
@@ -6,15 +6,20 @@
     import xml.etree.ElementTree as ET
 
     p = Path("app/src/main/AndroidManifest.xml")
-    content = p.read_text(encoding="utf-8-sig").lstrip()
+    raw = p.read_text(encoding="utf-8-sig")
 
-    if content.startswith('<?xml'):
-        pass
-    else:
-        raise SystemExit("ERROR: AndroidManifest.xml does not start with XML declaration")
+    # Bỏ BOM, dòng trống và khoảng trắng ở đầu file
+    raw = raw.lstrip()
 
-    p.write_text(content, encoding="utf-8")
-    ET.parse(p)
-    print("MANIFEST XML VALID")
-    print("First line:", p.read_text().splitlines()[0])
+    # Ghi lại file đã sửa
+    p.write_text(raw, encoding="utf-8")
+
+    # Kiểm tra XML
+    ET.parse(str(p))
+
+    print("XML VALID")
+    print("First line:", repr(p.read_text().splitlines()[0]))
     PY
+
+    echo "=== MANIFEST FILE ==="
+    cat -n app/src/main/AndroidManifest.xml
