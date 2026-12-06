@@ -26,8 +26,15 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/cmdline-tools/latest/bin" || true
+
       - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Install Android SDK packages
         run: |
@@ -36,11 +43,35 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+      - name: Diagnose AndroidManifest
+        run: |
+          echo "=== MANIFEST FILE ==="
+          cat -n app/src/main/AndroidManifest.xml
+
+          echo "=== XML VALIDATION ==="
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "app/src/main/AndroidManifest.xml"
+
+          try:
+              ET.parse(path)
+              print("XML VALID")
+          except ET.ParseError as e:
+              print("XML ERROR:", e)
+              raise
+          PY
+
+          echo "=== ALL MANIFEST FILES ==="
+          find app -name AndroidManifest.xml -print
+
       - name: Build NOVA APK
-        run: gradle :app:assembleDebug
+        run: |
+          gradle :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NOVA-Executor-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
