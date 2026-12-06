@@ -1,20 +1,23 @@
 
-- name: Create AndroidManifest
-  run: |
-    mkdir -p app/src/main
-    printf '%s\n' \
-      '<?xml version="1.0" encoding="utf-8"?>' \
-      '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
-      '    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />' \
-      '    <uses-permission android:name="android.permission.INTERNET" />' \
-      '    <application android:allowBackup="true" android:label="NOVA Executor" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:supportsRtl="true">' \
-      '        <activity android:name=".MainActivity" android:exported="true">' \
-      '            <intent-filter>' \
-      '                <action android:name="android.intent.action.MAIN" />' \
-      '                <category android:name="android.intent.category.LAUNCHER" />' \
-      '            </intent-filter>' \
-      '        </activity>' \
-      '    </application>' \
-      '</manifest>' > app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
-    python -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('XML VALID')"
+    <application
+        android:allowBackup="true"
+        android:label="NOVA Executor"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
